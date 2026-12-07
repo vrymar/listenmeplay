@@ -31,3 +31,11 @@ For wireless use, set up Android Wireless Debugging with `adb reverse` or host y
 ## Build
 
 On Windows, run `./build-android.ps1` to produce a signed debug APK at `build/ListenMePlay.apk`. The script uses Android SDK Platform 37.0, Build Tools 36.0.0, and JDK 17 or later. Pass `-Sdk` and `-Jdk` to override the default paths. You can also open the Gradle project in Android Studio.
+
+## Tests
+
+GitHub Actions runs the MIDI, practice, and ChatGPT plan tests on every pull request and push to `main`. Run the same tests locally with JDK 17 or later, Maven, and PowerShell 7.4 or later.
+
+```powershell
+pwsh -File ./tests/run-tests.ps1
+```
