@@ -40,19 +40,19 @@ public final class ChatGptSignInService extends Service {
         if (intent == null) { stopSelf(); return START_NOT_STICKY; }
         @SuppressWarnings("deprecation") ResultReceiver receiver = intent.getParcelableExtra(RESULT);
         if (worker != null) {
-            notify(receiver, FAILED, "Вхід уже відкрито в браузері.");
+            notify(receiver, FAILED, "Sign-in is already open in your browser.");
             return START_NOT_STICKY;
         }
         callback = receiver;
         running = true;
-        status("Відкриваю вхід у ChatGPT…", true);
+        status("Opening ChatGPT sign-in…", true);
         NotificationManager notifications = getSystemService(NotificationManager.class);
-        notifications.createNotificationChannel(new NotificationChannel("chatgpt_sign_in", "Вхід у ChatGPT", NotificationManager.IMPORTANCE_LOW));
+        notifications.createNotificationChannel(new NotificationChannel("chatgpt_sign_in", "ChatGPT sign-in", NotificationManager.IMPORTANCE_LOW));
         PendingIntent returnToApp = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE);
         Notification notification = new Notification.Builder(this, "chatgpt_sign_in")
-                .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("Вхід у ChatGPT")
-                .setContentText("Заверши підключення в браузері.").setContentIntent(returnToApp).setOngoing(true).build();
+                .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("ChatGPT sign-in")
+                .setContentText("Finish connecting in your browser.").setContentIntent(returnToApp).setOngoing(true).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(9, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
         else startForeground(9, notification);
         handler.postDelayed(this::timeout, 165_000);
@@ -63,7 +63,7 @@ public final class ChatGptSignInService extends Service {
     }
 
     private void authorize(String client) {
-        String stage = "підготовка входу";
+        String stage = "sign-in setup";
         ChatGptOAuth attempt = null;
         ChatGptOAuth replacement = null;
         long callbackDeadline = SystemClock.elapsedRealtime() + 130_000;
@@ -76,14 +76,14 @@ public final class ChatGptSignInService extends Service {
             String id = previous == null ? "" : previous.tokens().id();
             String email = previous == null ? "" : previous.identity().email();
             String host = accounts.host();
-            stage = "повернення з браузера";
-            status("Очікую підтвердження в браузері…", true);
+            stage = "browser callback";
+            status("Waiting for confirmation in your browser…", true);
             notify(callback, OPEN_BROWSER, attempt.authorization(host, id, email,
                     previous != null && !previous.hasPlan()).toString());
             ChatGptOAuth.Callback result = attempt.await(Math.min(120_000, callbackDeadline - SystemClock.elapsedRealtime()));
             if (cancelled) return;
-            stage = "обмін коду";
-            status("Код отримано. Завершую вхід…", true);
+            stage = "code exchange";
+            status("Code received. Finishing sign-in…", true);
             accounts.rememberRegistration(result.clientId());
             ChatGptApi.Tokens tokens;
             try {
@@ -99,39 +99,39 @@ public final class ChatGptSignInService extends Service {
                 close(attempt);
                 attempt = replacement;
                 replacement = null;
-                stage = "отримання нового коду";
-                status("ChatGPT запросив новий код. Якщо браузер запитає, вибери той самий обліковий запис.", true);
+                stage = "requesting a new code";
+                status("ChatGPT requested a new code. If prompted, choose the same account.", true);
                 result = attempt.await(callbackDeadline - SystemClock.elapsedRealtime());
                 if (cancelled) return;
-                stage = "повторний обмін коду";
-                status("Новий код отримано. Повторюю обмін…", true);
+                stage = "code exchange retry";
+                status("New code received. Retrying the exchange…", true);
                 tokens = ChatGptApi.exchange(attempt, result);
             }
-            stage = "перевірка облікового запису";
-            status("Перевіряю обліковий запис ChatGPT…", true);
+            stage = "account verification";
+            status("Verifying your ChatGPT account…", true);
             ChatGptApi.Identity identity = ChatGptApi.validateIdentity(tokens.id(), result.clientId(), attempt.nonce);
             if (cancelled) return;
-            stage = "збереження входу на телефоні";
+            stage = "saving the session";
             accounts.authorized(new ChatGptAccounts.Account(result.clientId(), identity, tokens));
             getSharedPreferences("practice", MODE_PRIVATE).edit().putBoolean("use_chatgpt_plan", true)
                     .putBoolean("gpt", tokens.planGranted()).apply();
-            if (tokens.planGranted()) finish(CONNECTED, "План ChatGPT підключено. Можна повернутися до занять.");
-            else finish(CONSENT_NEEDED, "Вхід виконано. У Listen Me Play натисни «Підключити план» і надай дозвіл на його використання.");
+            if (tokens.planGranted()) finish(CONNECTED, "Your ChatGPT plan is connected. You can return to practice.");
+            else finish(CONSENT_NEEDED, "Signed in. Select Connect plan in Listen Me Play and grant permission to use your plan.");
         } catch (SocketTimeoutException timedOut) {
-            finish(FAILED, "Час очікування минув. Етап «" + stage + "». Спробуй ще раз.");
+            finish(FAILED, "Sign-in timed out during “" + stage + "”. Try again.");
         } catch (UnknownHostException offline) {
-            finish(FAILED, "Телефон не зміг з’єднатися з OpenAI. Етап «" + stage + "».");
+            finish(FAILED, "Your device could not reach OpenAI during “" + stage + "”.");
         } catch (ChatGptApi.Failure failure) {
             String code = failure.code.matches("[a-zA-Z0-9_.-]{1,64}") ? " · " + failure.code : "";
             String request = failure.requestId != null && failure.requestId.matches("[a-zA-Z0-9_-]{1,100}")
                     ? " · " + failure.requestId : "";
             String detail = failure.grantDetail.isEmpty() ? "" : " " + failure.grantDetail;
-            finish(FAILED, "ChatGPT відхилив запит. Етап «" + stage + "» · HTTP " + failure.status + code + request + "." + detail);
+            finish(FAILED, "ChatGPT rejected the request at “" + stage + "” · HTTP " + failure.status + code + request + "." + detail);
         } catch (IOException failure) {
             String why = failure.getMessage();
-            finish(FAILED, "Вхід не завершено. Етап «" + stage + "»." + (why == null ? "" : " " + why));
+            finish(FAILED, "Could not finish sign-in at “" + stage + "”." + (why == null ? "" : " " + why));
         } catch (JSONException | RuntimeException failure) {
-            finish(FAILED, "Вхід не завершено. Етап «" + stage + "».");
+            finish(FAILED, "Could not finish sign-in at “" + stage + "”.");
         } finally {
             close(attempt);
             close(replacement);
@@ -154,7 +154,7 @@ public final class ChatGptSignInService extends Service {
     }
 
     private void timeout() {
-        finish(FAILED, "Час на вхід у ChatGPT минув. Почни вхід знову.");
+        finish(FAILED, "ChatGPT sign-in timed out. Start again.");
         stopSelf();
     }
 
@@ -163,7 +163,7 @@ public final class ChatGptSignInService extends Service {
     @Override public void onDestroy() {
         cancelled = true;
         running = false;
-        if (!finished) status("Вхід перервано. Спробуй підключити ChatGPT знову.", false);
+        if (!finished) status("Sign-in was interrupted. Try connecting ChatGPT again.", false);
         handler.removeCallbacksAndMessages(null);
         ChatGptOAuth ongoing = flow;
         close(ongoing);

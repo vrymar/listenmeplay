@@ -18,19 +18,19 @@ final class Analysis {
         String localTip(Lesson lesson) {
             if (!missing.isEmpty() || !extra.isEmpty()) {
                 List<String> issues = new ArrayList<>();
-                if (!missing.isEmpty()) issues.add("Пропущено: " + names(missing));
-                if (!extra.isEmpty()) issues.add("Зайві ноти: " + names(extra));
-                return String.join(". ", issues) + ". Зіграй фразу ще раз, сповільнившись на переходах.";
+                if (!missing.isEmpty()) issues.add("Missing notes: " + names(missing));
+                if (!extra.isEmpty()) issues.add("Extra notes: " + names(extra));
+                return String.join(". ", issues) + ". Play the phrase again, slowing down at the transitions.";
             }
             if (timing >= 0 && timing < 80 && worstFrom >= 0) {
-                String pace = worstTimingMs > 0 ? "задовгим" : "закоротким";
-                return "Інтервал між кроками " + (worstFrom + 1) + " і " + (worstTo + 1) +
-                        " був " + pace + ". Повтори цей перехід під метроном на " + lesson.bpm() + " BPM.";
+                String pace = worstTimingMs > 0 ? "too long" : "too short";
+                return "The interval between steps " + (worstFrom + 1) + " and " + (worstTo + 1) +
+                        " was " + pace + ". Try that transition again with the metronome at " + lesson.bpm() + " BPM.";
             }
-            if (accuracy >= 0) return "Усі ноти на місці. Повтори фразу з рівними паузами між натисканнями.";
-            if (notes == 1) return "Зіграно одну ноту. Зіграй коротку фразу, щоб оцінити рівність натискань.";
-            return "Сила натискання: " + velocityMin + "–" + velocityMax +
-                    " з 127. Повтори фразу й спробуй зіграти всі ноти однаково м’яко.";
+            if (accuracy >= 0) return "You played all the notes. Repeat the phrase with even spacing between notes.";
+            if (notes == 1) return "Play a short phrase to measure how evenly your notes are spaced.";
+            return "Key velocity: " + velocityMin + "–" + velocityMax +
+                    " out of 127. Repeat the phrase and aim for an evenly soft touch.";
         }
     }
 

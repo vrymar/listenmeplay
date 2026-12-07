@@ -63,10 +63,10 @@ final class PracticeScreen extends ScrollView {
         nameParams.setMarginStart(dp(8));
         nameParams.setMarginEnd(dp(8));
         top.addView(name, nameParams);
-        iconAction(top, R.drawable.ic_history, "Історія занять", historyAction);
-        iconAction(top, R.drawable.ic_settings, "Налаштування", settingsAction);
+        iconAction(top, R.drawable.ic_history, "Practice history", historyAction);
+        iconAction(top, R.drawable.ic_settings, "Settings", settingsAction);
         body.addView(top);
-        TextView title = label("За піаніно", 38, ink, "serif");
+        TextView title = label("Piano practice", 38, ink, "serif");
         title.setAccessibilityHeading(true);
         append(body, title, 16);
 
@@ -79,7 +79,7 @@ final class PracticeScreen extends ScrollView {
         bluetooth.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         identity.addView(bluetooth, new LinearLayout.LayoutParams(dp(36), dp(36)));
         LinearLayout device = column();
-        connection = label("Піаніно не підключено", 16, ink, "sans-serif-medium");
+        connection = label("Piano not connected", 16, ink, "sans-serif-medium");
         connection.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         device.addView(connection);
         protocol = label("Bluetooth MIDI", 13, muted, "sans-serif");
@@ -91,14 +91,14 @@ final class PracticeScreen extends ScrollView {
         LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(8), dp(8));
         dotParams.setMarginStart(dp(8));
         identity.addView(midiIndicator, dotParams);
-        disconnect = action("Від’єднати", false, connectAction);
+        disconnect = action("Disconnect", false, connectAction);
         LinearLayout.LayoutParams disconnectParams = new LinearLayout.LayoutParams(-2, -2);
         disconnectParams.setMarginStart(dp(8));
         identity.addView(disconnect, disconnectParams);
         instrument.addView(identity);
         input = controlRow();
-        connect = action("Підключити MIDI", true, connectAction);
-        demo = action("Демо", false, demoAction);
+        connect = action("Connect MIDI", true, connectAction);
+        demo = action("Demo", false, demoAction);
         flexible(input, connect, 0);
         flexible(input, demo, 8);
         append(instrument, input, 8);
@@ -108,16 +108,16 @@ final class PracticeScreen extends ScrollView {
         chatGpt = action("Continue with ChatGPT", false, chatGptAction);
         append(instrument, chatGpt, 8);
         card(body, instrument, 12);
-        setConnection("Піаніно не підключено", false, false);
+        setConnection("Piano not connected", false, false);
 
         LinearLayout lesson = column();
         LinearLayout lessonTop = controlRow();
-        mode = action("Вільна гра", false, lessonAction);
+        mode = action("Free play", false, lessonAction);
         mode.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         mode.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_expand, 0);
         mode.setCompoundDrawablePadding(dp(8));
         flexible(lessonTop, mode, 0);
-        metronome = action("Метроном", false, metronomeAction);
+        metronome = action("Metronome", false, metronomeAction);
         flexible(lessonTop, metronome, 8);
         lesson.addView(lessonTop);
         bpm = label("", 14, muted, "sans-serif");
@@ -128,7 +128,7 @@ final class PracticeScreen extends ScrollView {
         append(body, lesson, 12);
 
         LinearLayout performance = column();
-        live = label("Зіграні ноти", 22, ink, "sans-serif-medium");
+        live = label("Notes played", 22, ink, "sans-serif-medium");
         live.setAccessibilityHeading(true);
         performance.addView(live);
         roll = new RollView(context);
@@ -138,10 +138,10 @@ final class PracticeScreen extends ScrollView {
         performance.addView(roll, chart);
         LinearLayout stats = controlRow();
         stats.setGravity(Gravity.TOP);
-        noteMetric = metric(stats, label("Ноти", 13, muted, "sans-serif"), 0);
-        rhythmLabel = label("Рівність ритму", 13, muted, "sans-serif");
+        noteMetric = metric(stats, label("Notes", 13, muted, "sans-serif"), 0);
+        rhythmLabel = label("Rhythm evenness", 13, muted, "sans-serif");
         rhythmMetric = metric(stats, rhythmLabel, 8);
-        velocityMetric = metric(stats, label("Сила", 13, muted, "sans-serif"), 8);
+        velocityMetric = metric(stats, label("Velocity", 13, muted, "sans-serif"), 8);
         append(performance, stats, 12);
         measurements = label("", 13, muted, "sans-serif");
         append(performance, measurements, 8);
@@ -149,18 +149,18 @@ final class PracticeScreen extends ScrollView {
         card(body, performance, 16);
 
         LinearLayout feedback = column();
-        TextView feedbackTitle = label("Поради", 25, ink, "serif");
+        TextView feedbackTitle = label("Tips", 25, ink, "serif");
         feedbackTitle.setAccessibilityHeading(true);
         feedback.addView(feedbackTitle);
         source = label("", 13, accent, "sans-serif-medium");
         append(feedback, source, 4);
         source.setVisibility(GONE);
-        tip = label("Після паузи тут з’явиться порада.", 16, ink, "sans-serif");
+        tip = label("A tip will appear here after you pause.", 16, ink, "sans-serif");
         tip.setLineSpacing(dp(4), 1.12f);
         tip.setMaxLines(TIP_PREVIEW_LINES);
         tip.setEllipsize(TextUtils.TruncateAt.END);
         append(feedback, tip, 6);
-        tipToggle = action("Читати повністю", false, this::toggleTip);
+        tipToggle = action("Read more", false, this::toggleTip);
         tipToggle.setVisibility(GONE);
         append(feedback, tipToggle, 8);
         tip.getViewTreeObserver().addOnGlobalLayoutListener(this::updateTipToggle);
@@ -172,14 +172,14 @@ final class PracticeScreen extends ScrollView {
 
     void setConnection(String text, boolean connected, boolean busy) {
         connection.setText(text);
-        if (connected) connection.setContentDescription("Підключено: " + text);
+        if (connected) connection.setContentDescription("Connected: " + text);
         else connection.setContentDescription(null);
         protocol.setVisibility(connected ? VISIBLE : GONE);
         midiIndicator.setBackground(panel(connected ? success : busy ? accent : muted, 8, 0));
         boolean inlineDisconnect = connected && input.getOrientation() == LinearLayout.HORIZONTAL;
         disconnect.setVisibility(inlineDisconnect ? VISIBLE : GONE);
         input.setVisibility(inlineDisconnect ? GONE : VISIBLE);
-        connect.setText(connected ? "Від’єднати" : busy ? "Скасувати" : "Підключити MIDI");
+        connect.setText(connected ? "Disconnect" : busy ? "Cancel" : "Connect MIDI");
         styleControl(connect, !connected && !busy);
     }
 
@@ -194,19 +194,19 @@ final class PracticeScreen extends ScrollView {
 
     void exercise(Lesson lesson, boolean ticking) {
         mode.setText(lesson.title());
-        mode.setContentDescription("Режим заняття: " + lesson.title());
+        mode.setContentDescription("Practice mode: " + lesson.title());
         boolean free = lesson.beats().isEmpty();
-        rhythmLabel.setText(free ? "Рівність ритму" : "Точність ритму");
+        rhythmLabel.setText(free ? "Rhythm evenness" : "Timing accuracy");
         setOptionalText(bpm, free ? "" : lesson.bpm() + " BPM · " + lesson.instruction());
         metronome.setVisibility(free ? GONE : VISIBLE);
-        metronome.setText(ticking ? "Вимкнути метроном" : "Метроном");
+        metronome.setText(ticking ? "Stop metronome" : "Metronome");
         reference.setVisibility(free ? GONE : VISIBLE);
         if (!free) {
             StringBuilder notes = new StringBuilder();
             for (Lesson.Beat beat : lesson.beats()) {
                 if (notes.length() > 0) notes.append("   ·   ");
                 String count = java.math.BigDecimal.valueOf(beat.offset() + 1).stripTrailingZeros().toPlainString();
-                notes.append(count.replace('.', ',')).append("  ");
+                notes.append(count).append("  ");
                 for (int i = 0; i < beat.pitches().size(); i++) {
                     if (i > 0) notes.append("+");
                     notes.append(Lesson.name(beat.pitches().get(i)));
@@ -225,7 +225,7 @@ final class PracticeScreen extends ScrollView {
         tipExpanded = !tipExpanded;
         tip.setMaxLines(tipExpanded ? Integer.MAX_VALUE : TIP_PREVIEW_LINES);
         tip.setEllipsize(tipExpanded ? null : TextUtils.TruncateAt.END);
-        tipToggle.setText(tipExpanded ? "Згорнути" : "Читати повністю");
+        tipToggle.setText(tipExpanded ? "Show less" : "Read more");
     }
 
     private void updateTipToggle() {

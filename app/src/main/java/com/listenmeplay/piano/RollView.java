@@ -30,7 +30,7 @@ final class RollView extends View {
         soft = context.getColor(R.color.studio_note_soft);
         whiteKey = context.getColor(R.color.studio_white_key);
         blackKey = context.getColor(R.color.studio_black_key);
-        setContentDescription("Графік зіграних нот. Ще немає нот.");
+        setContentDescription("Note chart. No notes yet.");
         paint.setTypeface(Typeface.create("monospace", Typeface.NORMAL));
     }
 
@@ -51,7 +51,7 @@ final class RollView extends View {
         if (this.position == position && this.notes.equals(notes)) return;
         this.notes = notes;
         this.position = position;
-        if (notes.isEmpty()) setContentDescription("Графік зіграних нот. Ще немає нот.");
+        if (notes.isEmpty()) setContentDescription("Note chart. No notes yet.");
         invalidate();
     }
 
@@ -63,7 +63,7 @@ final class RollView extends View {
             max = Math.max(max, note.pitch());
         }
         String range = min == max ? Lesson.name(min) : Lesson.name(min) + " — " + Lesson.name(max);
-        setContentDescription("Графік останньої фрази. Нот: " + notes.size() + ". Діапазон: " + range + ".");
+        setContentDescription("Last phrase chart. Notes played: " + notes.size() + ". Range: " + range + ".");
     }
 
     @Override protected void onDraw(Canvas canvas) {
@@ -71,7 +71,7 @@ final class RollView extends View {
         float keyHeight = dp(42), keyTop = fullHeight - keyHeight;
         float textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11, getResources().getDisplayMetrics());
         paint.setTextSize(textSize);
-        float labelWidth = Math.max(dp(32), paint.measureText("До-1") + dp(8));
+        float labelWidth = Math.max(dp(32), paint.measureText("C-1") + dp(8));
         float top = dp(5), chartBottom = keyTop - textSize - dp(14), chartRight = width - dp(2);
         float chartWidth = chartRight - labelWidth, lane = (chartBottom - top) / (OCTAVES * 12);
         if (chartWidth <= 0 || lane <= 0) return;
@@ -111,12 +111,12 @@ final class RollView extends View {
         }
         long step = chartWidth < dp(192) || textSize > dp(14) ? 4_000 : 2_000;
         for (long tick = ((start + step - 1) / step) * step; tick < start + TIME_WINDOW_MS; tick += step) {
-            String stamp = tick / 1000 + " с";
+            String stamp = tick / 1000 + " s";
             float x = labelWidth + (tick - start) * chartWidth / TIME_WINDOW_MS;
             if (x + paint.measureText(stamp) <= chartRight) canvas.drawText(stamp, x, chartBottom + textSize + dp(3), paint);
         }
         if (notes.isEmpty()) {
-            String hint = "Ще немає нот";
+            String hint = "No notes yet";
             float baseline = (top + chartBottom) / 2 - (paint.ascent() + paint.descent()) / 2;
             canvas.drawText(hint, labelWidth + Math.max(0, (chartWidth - paint.measureText(hint)) / 2), baseline, paint);
         }

@@ -85,22 +85,22 @@ final class ChatGptOAuth implements Closeable {
                 }
                 if (parameters.containsKey("error")) {
                     reject(browser);
-                    throw new IOException("Вхід у ChatGPT скасовано або доступ відхилено.");
+                    throw new IOException("ChatGPT sign-in was canceled or access was denied.");
                 }
                 String issued = parameters.getOrDefault("client_id", clientId);
                 String code = parameters.getOrDefault("code", "");
                 if (code.isEmpty() || !issued.matches("oaiapp_[A-Za-z0-9_-]+") ||
                         (!DYNAMIC_CLIENT.equals(clientId) && !clientId.equals(issued))) {
                     reject(browser);
-                    throw new IOException("ChatGPT повернув неповну реєстрацію. Повтори вхід.");
+                    throw new IOException("ChatGPT returned an incomplete registration. Try signing in again.");
                 }
                 accepted.set(browser);
-                if (listener.isClosed()) throw new IOException("Вхід скасовано.");
+                if (listener.isClosed()) throw new IOException("Sign-in canceled.");
                 retained = true;
                 return new Callback(code, issued);
             } finally { if (!retained) browser.close(); }
         }
-        throw new SocketTimeoutException("Час на вхід у ChatGPT минув. Почни вхід знову.");
+        throw new SocketTimeoutException("ChatGPT sign-in timed out. Start again.");
     }
 
     private static String requestLine(Socket browser, long deadline) throws IOException {
@@ -154,13 +154,13 @@ final class ChatGptOAuth implements Closeable {
         if (browser == null) return false;
         try (browser) {
             writePage(browser, "303 See Other", "Location: " + authorization.toASCIIString() + "\r\n",
-                    "Отримую новий код входу в ChatGPT…");
+                    "Requesting a new ChatGPT sign-in code…");
             return true;
         } catch (IOException browserClosed) { return false; }
     }
 
     private static void reject(Socket browser) {
-        respond(browser, "400 Bad Request", "Вхід не підтверджено. Повернись у Listen Me Play.");
+        respond(browser, "400 Bad Request", "Sign-in could not be confirmed. Return to Listen Me Play.");
     }
 
     private static void respond(Socket browser, String status, String message) {
@@ -170,10 +170,10 @@ final class ChatGptOAuth implements Closeable {
 
     private static void writePage(Socket browser, String status, String additionalHeaders, String message) throws IOException {
         String safe = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-        byte[] body = ("<!doctype html><html lang=uk><meta charset=utf-8>"
+        byte[] body = ("<!doctype html><html lang=en><meta charset=utf-8>"
                 + "<meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<title>Listen Me Play</title><h1>Listen Me Play</h1><p>" + safe + "</p>"
-                + "<p><a href='listenmeplay://chatgpt/return'>Відкрити Listen Me Play</a></p></html>").getBytes(StandardCharsets.UTF_8);
+                + "<p><a href='listenmeplay://chatgpt/return'>Open Listen Me Play</a></p></html>").getBytes(StandardCharsets.UTF_8);
         String headers = "HTTP/1.1 " + status + "\r\n"
                 + "Content-Type: text/html; charset=utf-8\r\nContent-Length: " + body.length + "\r\n"
                 + "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'\r\n"

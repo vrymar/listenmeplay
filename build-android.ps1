@@ -41,7 +41,7 @@ $unsigned = Join-Path $work 'unsigned.apk'
 $aapt = Join-Path $tools 'aapt2.exe'
 Invoke-BuildTool $aapt @('compile', '--dir', (Join-Path $src 'res'), '-o', $resources)
 Invoke-BuildTool $aapt @('link', '--manifest', $manifest, '-I', $androidJar, '--java', $generated,
-    '--min-sdk-version', '31', '--target-sdk-version', '36', '--version-code', '7', '--version-name', '1.2.0',
+    '--min-sdk-version', '31', '--target-sdk-version', '36', '--version-code', '8', '--version-name', '1.2.1',
     '-o', $unsigned, $resources)
 
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $src 'java'), $generated -Filter '*.java' -File -Recurse |

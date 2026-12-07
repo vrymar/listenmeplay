@@ -90,23 +90,23 @@ final class CoachClient {
                 return readReply(item.getString("text"));
             }
         }
-        throw new IOException("GPT не повернув підказку.");
+        throw new IOException("ChatGPT did not return a tip.");
     }
 
     static Reply readReply(String text) throws IOException, JSONException {
         JSONObject reply = new JSONObject(text);
         String tip = reply.getString("tip").trim();
-        if (tip.isEmpty()) throw new IOException("ChatGPT повернув порожню пораду.");
-        if (tip.length() > MAX_TIP_CHARS) throw new IOException("ChatGPT повернув надто довгий текст поради.");
+        if (tip.isEmpty()) throw new IOException("ChatGPT returned an empty tip.");
+        if (tip.length() > MAX_TIP_CHARS) throw new IOException("ChatGPT returned a tip that was too long.");
         return new Reply(tip, readLesson(reply.getJSONObject("exercise")));
     }
 
     static void check(Settings settings) throws IOException, JSONException {
-        if (!exchange(settings, "/health", null).optBoolean("ok")) throw new IOException("Сервер недоступний.");
+        if (!exchange(settings, "/health", null).optBoolean("ok")) throw new IOException("The server is unavailable.");
     }
 
     private static JSONObject exchange(Settings settings, String path, JSONObject data) throws IOException, JSONException {
-        if (!settings.valid()) throw new IOException("Перевір адресу й код сервера в налаштуваннях.");
+        if (!settings.valid()) throw new IOException("Check the server address and connection code in Settings.");
         HttpURLConnection connection = (HttpURLConnection) URI.create(settings.url() + path).toURL().openConnection();
         try {
             connection.setInstanceFollowRedirects(false);
@@ -122,15 +122,15 @@ final class CoachClient {
                 try (var stream = connection.getOutputStream()) { stream.write(body); }
             }
             int status = connection.getResponseCode();
-            if (status == 401) throw new IOException("Код сервера не підійшов.");
-            if (status == 429) throw new IOException("Ліміт запитів. Підказки GPT відновляться після паузи.");
-            if (status != 200) throw new IOException("Сервер повернув помилку " + status + ".");
+            if (status == 401) throw new IOException("The server rejected the connection code.");
+            if (status == 429) throw new IOException("Rate limit reached. ChatGPT tips will resume after a pause.");
+            if (status != 200) throw new IOException("The server returned error " + status + ".");
             try (var response = connection.getInputStream()) {
                 ByteArrayOutputStream body = new ByteArrayOutputStream();
                 byte[] buffer = new byte[4_096];
                 int count;
                 while ((count = response.read(buffer)) != -1) {
-                    if (body.size() + count > 65_536) throw new IOException("Завелика відповідь сервера.");
+                    if (body.size() + count > 65_536) throw new IOException("The server response is too large.");
                     body.write(buffer, 0, count);
                 }
                 return new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
@@ -147,7 +147,7 @@ final class CoachClient {
         JSONArray source = record.getJSONArray("steps");
         if (title.isEmpty() || title.length() > 80 || instruction.isEmpty() || instruction.length() > 220 ||
                 bpm < 40 || bpm > 140 || source.length() < 2 || source.length() > 12) {
-            throw new JSONException("Некоректна вправа.");
+            throw new JSONException("Invalid exercise.");
         }
         List<Lesson.Beat> beats = new ArrayList<>();
         double previous = -1;
@@ -157,11 +157,11 @@ final class CoachClient {
             JSONArray notes = step.getJSONArray("notes");
             if ((i == 0 && offset != 0) || !Double.isFinite(offset) || offset > 12 ||
                     offset - previous < 0.25 || (i > 0 && (offset - previous) * 60_000 / bpm > 3_000) ||
-                    notes.length() < 1 || notes.length() > 5) throw new JSONException("Некоректний крок вправи.");
+                    notes.length() < 1 || notes.length() > 5) throw new JSONException("Invalid exercise step.");
             List<Integer> pitches = new ArrayList<>();
             for (int j = 0; j < notes.length(); j++) {
                 int pitch = notes.getInt(j);
-                if (pitch < 21 || pitch > 108 || pitches.contains(pitch)) throw new JSONException("Некоректна нота.");
+                if (pitch < 21 || pitch > 108 || pitches.contains(pitch)) throw new JSONException("Invalid note.");
                 pitches.add(pitch);
             }
             beats.add(new Lesson.Beat(offset, List.copyOf(pitches)));

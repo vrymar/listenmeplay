@@ -60,7 +60,7 @@ final class ChatGptAccounts {
         String existing = vault.getString("host", "");
         if (!existing.isEmpty()) return existing;
         String created = "urn:uuid:" + UUID.randomUUID();
-        if (!vault.edit().putString("host", created).commit()) throw new IOException("Не вдалося зберегти налаштування входу.");
+        if (!vault.edit().putString("host", created).commit()) throw new IOException("Could not save sign-in settings.");
         return created;
     }
 
@@ -71,7 +71,7 @@ final class ChatGptAccounts {
 
     synchronized void rememberRegistration(String client) throws IOException {
         if (!accounts.containsKey(client) && !vault.edit().putString("pending_client", client).commit()) {
-            throw new IOException("Не вдалося зберегти реєстрацію ChatGPT.");
+            throw new IOException("Could not save the ChatGPT registration.");
         }
     }
     synchronized ChatGptApi.Model model(String client) { return modelCache.get(client); }
@@ -85,7 +85,7 @@ final class ChatGptAccounts {
     synchronized void authorized(Account account) throws IOException, JSONException {
         Account previous = accounts.get(account.client());
         if (previous != null && !previous.identity().subject().equals(account.identity().subject())) {
-            throw new IOException("OpenAI повернув інший обліковий запис. Додай його окремо.");
+            throw new IOException("OpenAI returned a different account. Add it separately.");
         }
         Map<String, Account> updated = new LinkedHashMap<>(accounts);
         updated.put(account.client(), account);
@@ -96,7 +96,7 @@ final class ChatGptAccounts {
     }
 
     synchronized void select(Account account) throws IOException, JSONException {
-        if (!accounts.containsKey(account.client())) throw new IOException("Обліковий запис недоступний.");
+        if (!accounts.containsKey(account.client())) throw new IOException("This account is unavailable.");
         save(accounts, account.client());
     }
 
@@ -123,12 +123,12 @@ final class ChatGptAccounts {
             ChatGptApi.Model model = model(client);
             if (model == null) {
                 List<ChatGptApi.Model> available = ChatGptApi.models(tokens.access());
-                if (available.isEmpty()) throw new IOException("Для цього облікового запису немає доступної моделі ChatGPT.");
+                if (available.isEmpty()) throw new IOException("No ChatGPT model is available for this account.");
                 model = available.stream().filter(item -> "gpt-6.2-sol".equals(item.id())).findFirst().orElse(available.get(0));
                 synchronized (this) { modelCache.put(client, model); }
             }
             Account current = account(client);
-            if (current == null || !current.hasPlan()) throw new IOException("Підключи план ChatGPT у налаштуваннях.");
+            if (current == null || !current.hasPlan()) throw new IOException("Connect your ChatGPT plan in Settings.");
             return ChatGptApi.coach(current.tokens().access(), model.id(), report);
         } catch (ChatGptApi.Failure failure) {
             synchronized (this) {
@@ -145,14 +145,14 @@ final class ChatGptAccounts {
     private ChatGptApi.Tokens access(String client) throws IOException, JSONException {
         synchronized (refreshLock) {
             Account selected = account(client);
-            if (selected == null || !selected.hasPlan()) throw new IOException("Дозволь використання плану ChatGPT у налаштуваннях.");
+            if (selected == null || !selected.hasPlan()) throw new IOException("Allow ChatGPT plan usage in Settings.");
             ChatGptApi.Tokens tokens = selected.tokens();
             if (tokens.expiresAt() > System.currentTimeMillis() + 60_000) return tokens;
-            if (tokens.refresh().isEmpty()) throw new IOException("Час дії входу минув. Підключи ChatGPT знову.");
+            if (tokens.refresh().isEmpty()) throw new IOException("Your session has expired. Sign in to ChatGPT again.");
             try {
                 ChatGptApi.Tokens renewed = ChatGptApi.refresh(client, tokens);
                 replace(selected, renewed);
-                if (!renewed.planGranted()) throw new IOException("Дозвіл на використання плану ChatGPT відкликано.");
+                if (!renewed.planGranted()) throw new IOException("Permission to use your ChatGPT plan was revoked.");
                 return renewed;
             } catch (ChatGptApi.Failure failure) {
                 if ("invalid_grant".equals(failure.code)) replace(selected, new ChatGptApi.Tokens("", "", "", 0, ""));
@@ -162,7 +162,7 @@ final class ChatGptAccounts {
     }
 
     private synchronized void replace(Account original, ChatGptApi.Tokens tokens) throws IOException, JSONException {
-        if (accounts.get(original.client()) != original) throw new IOException("Обліковий запис ChatGPT змінився. Повтори спробу.");
+        if (accounts.get(original.client()) != original) throw new IOException("The ChatGPT account changed. Try again.");
         Map<String, Account> updated = new LinkedHashMap<>(accounts);
         updated.put(original.client(), new Account(original.client(), original.identity(), tokens));
         save(updated, active);
@@ -209,8 +209,8 @@ final class ChatGptAccounts {
             Base64.Encoder encoder = Base64.getEncoder();
             String encrypted = encoder.encodeToString(cipher.getIV()) + "." +
                     encoder.encodeToString(cipher.doFinal(data.getBytes(StandardCharsets.UTF_8)));
-            if (!vault.edit().putString("profiles", encrypted).commit()) throw new IOException("Не вдалося зберегти вхід у ChatGPT.");
-        } catch (GeneralSecurityException failure) { throw new IOException("Не вдалося захистити дані входу на телефоні."); }
+            if (!vault.edit().putString("profiles", encrypted).commit()) throw new IOException("Could not save the ChatGPT session.");
+        } catch (GeneralSecurityException failure) { throw new IOException("Could not securely store the sign-in details on this device."); }
         if (accounts != updated) {
             accounts.clear();
             accounts.putAll(updated);

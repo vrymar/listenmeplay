@@ -45,10 +45,10 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity implements MidiLink.Listener {
     private static final int BLUETOOTH_PERMISSION = 7, ENABLE_BLUETOOTH = 8;
-    private static final Locale UKRAINIAN = Locale.forLanguageTag("uk-UA");
+    private static final Locale ENGLISH = Locale.US;
     private static final String[] MIDI_PERMISSIONS = {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT};
-    private static final String ADVICE_PROMPT = "Після паузи тут з’явиться порада.";
-    private static final String WAITING_FOR_ADVICE = "Очікую на пораду ChatGPT…";
+    private static final String ADVICE_PROMPT = "A tip will appear here after you pause.";
+    private static final String WAITING_FOR_ADVICE = "Waiting for ChatGPT…";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService network = Executors.newSingleThreadExecutor();
@@ -110,7 +110,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         updatePlanStatus();
         preferences.registerOnSharedPreferenceChangeListener(signInStatusListener);
         voice = new TextToSpeech(this, result -> handler.post(() -> {
-            if (result == TextToSpeech.SUCCESS && !destroyed) voiceReady = voice.setLanguage(UKRAINIAN) >= 0;
+            if (result == TextToSpeech.SUCCESS && !destroyed) voiceReady = voice.setLanguage(ENGLISH) >= 0;
         }));
     }
 
@@ -118,7 +118,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         super.onResume();
         if (!signingIn && !ChatGptSignInService.running() && preferences.getBoolean(ChatGptSignInService.PENDING, false)) {
             preferences.edit().putBoolean(ChatGptSignInService.PENDING, false)
-                    .putString(ChatGptSignInService.STATUS, "Вхід перервано. Спробуй підключити ChatGPT знову.").apply();
+                    .putString(ChatGptSignInService.STATUS, "Sign-in was interrupted. Try connecting ChatGPT again.").apply();
         }
         updatePlanStatus();
         if (pendingAuthMessage != null) { toast(pendingAuthMessage); pendingAuthMessage = null; }
@@ -145,7 +145,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         link.close();
         if (voice != null) voice.stop();
         disconnected();
-        status("Піаніно не підключено", false);
+        status("Piano not connected", false);
         super.onStop();
     }
 
@@ -171,9 +171,9 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             link.start();
             preferences.edit().remove("midi_address").remove("midi_name").apply();
             disconnected();
-            status("Піаніно не підключено", false);
+            status("Piano not connected", false);
         } else if (!link.available()) {
-            status("На цьому пристрої Bluetooth MIDI недоступний.", false);
+            status("Bluetooth MIDI is unavailable on this device.", false);
         } else if (!allowed()) {
             requestPermissions(MIDI_PERMISSIONS, BLUETOOTH_PERMISSION);
         } else if (!link.bluetoothOn()) {
@@ -188,7 +188,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code != BLUETOOTH_PERMISSION) return;
         if (allowed()) connect();
-        else status("Для пошуку MIDI дозволь доступ до пристроїв поблизу в налаштуваннях Android.", false);
+        else status("Allow access to nearby devices in Android settings to find your piano.", false);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -206,11 +206,11 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
     @Override public void devices(List<MidiLink.Found> devices) {
         if (!foreground) return;
         String[] names = devices.stream().map(MidiLink.Found::name).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle("Піаніно Bluetooth MIDI").setItems(names, (dialog, which) -> {
+        new AlertDialog.Builder(this).setTitle("Bluetooth MIDI pianos").setItems(names, (dialog, which) -> {
             stopDemo();
             link.open(devices.get(which));
-        }).setNegativeButton("Скасувати", (dialog, which) -> status("Піаніно не підключено", false))
-                .setOnCancelListener(dialog -> status("Піаніно не підключено", false)).show();
+        }).setNegativeButton("Cancel", (dialog, which) -> status("Piano not connected", false))
+                .setOnCancelListener(dialog -> status("Piano not connected", false)).show();
     }
 
     @Override public void connected(MidiLink.Found device) {
@@ -239,9 +239,9 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         if ((type == 0x80 || type == 0x90) && first >= 21 && first <= 108) {
             if (down) {
                 if (!phrase.active()) {
-                    ui.live.setText(demo ? "Демо · зіграні ноти" : "Зараз граєш · " + Lesson.name(first));
+                    ui.live.setText(demo ? "Demo notes" : "Playing · " + Lesson.name(first));
                 } else if (!demo) {
-                    ui.live.setText("Зараз граєш · " + Lesson.name(first));
+                    ui.live.setText("Playing · " + Lesson.name(first));
                 }
                 if (!keysDown[channel][first]) ui.roll.note(first, true);
                 keysDown[channel][first] = true;
@@ -298,7 +298,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         ui.roll.update(notes, last.onset() + last.duration());
         ui.roll.describePhrase();
         Analysis.Summary summary = Analysis.summarize(result, lesson);
-        ui.live.setText(demo ? "Демо · розбір фрази" : "Остання зіграна фраза");
+        ui.live.setText(demo ? "Demo phrase" : "Last phrase");
         ui.noteMetric.setText(summary.accuracy() >= 0 ? summary.accuracy() + "%" : Integer.toString(summary.notes()));
         Analysis.Rhythm freeRhythm = summary.freeRhythm();
         int rhythm = freeRhythm == null ? summary.timing() : freeRhythm.evenness();
@@ -307,14 +307,14 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                 : summary.velocityMin() + "–" + summary.velocityMax());
         String timing = "";
         if (summary.bpm() > 0) timing = summary.bpm() + " / " + lesson.bpm() + " BPM   ·   ";
-        else if (freeRhythm != null) timing = "Типовий інтервал: " + freeRhythm.intervalMs() + " мс   ·   ";
-        ui.setMeasurements(timing + "Утримання: " + summary.medianHoldMs() + " мс   ·   Педаль: " + summary.pedalPercent() + "%");
+        else if (freeRhythm != null) timing = "Typical interval: " + freeRhythm.intervalMs() + " ms   ·   ";
+        ui.setMeasurements(timing + "Key hold: " + summary.medianHoldMs() + " ms   ·   Pedal: " + summary.pedalPercent() + "%");
 
         CoachClient.Settings settings = settings();
         String localTip = settings.enabled() ? null : summary.localTip(lesson);
         if (demo) {
-            ui.setAdviceSource("Демонстрація");
-            ui.setTip(localTip == null ? "Пораду ChatGPT можна перевірити в меню «План ChatGPT»." : localTip);
+            ui.setAdviceSource("Demo");
+            ui.setTip(localTip == null ? "You can test ChatGPT tips in the ChatGPT plan menu." : localTip);
             stopDemo();
             return;
         }
@@ -322,7 +322,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         visibleReport = id;
         waiting = null;
         if (!settings.enabled()) {
-            ui.setAdviceSource("Локальний аналіз");
+            ui.setAdviceSource("Local analysis");
             ui.setTip(localTip);
             store.add(id, lesson, summary, localTip);
             speak(localTip);
@@ -332,18 +332,18 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         ChatGptAccounts.Account account = useChatGpt() ? chatGpt.active() : null;
         ui.setAdviceSource("ChatGPT");
         if (account != null && chatGpt.paused(account.client())) {
-            ui.setTip(chatGpt.atUsageLimit(account.client()) ? "Досягнуто ліміту ChatGPT. Перевір використання плану."
-                    : "Запити призупинено. Перевір підключення в меню «План ChatGPT».");
+            ui.setTip(chatGpt.atUsageLimit(account.client()) ? "You reached your ChatGPT usage limit. Check your plan usage."
+                    : "Requests are paused. Check your connection in the ChatGPT plan menu.");
         } else if (useChatGpt() ? account != null && account.hasPlan() : settings.valid()) {
             try {
                 waiting = new CoachRequest(id, settingsRevision, settings, account == null ? "" : account.client(),
                         CoachClient.report(lesson, result, summary, store.recent()), false);
                 ui.setTip(WAITING_FOR_ADVICE);
             } catch (JSONException invalid) {
-                ui.setTip("Не вдалося підготувати дані фрази для ChatGPT.");
+                ui.setTip("Could not prepare the phrase data for ChatGPT.");
             }
         } else {
-            ui.setTip(useChatGpt() ? "Підключи план ChatGPT у налаштуваннях." : "Перевір адресу й код сервера в налаштуваннях.");
+            ui.setTip(useChatGpt() ? "Connect your ChatGPT plan in Settings." : "Check the server address and connection code in Settings.");
         }
         store.add(id, lesson, summary, null);
         sendWaiting();
@@ -360,9 +360,9 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                         ? CoachClient.request(request.settings(), request.data()) : chatGpt.coach(request.account(), request.data());
                 handler.post(() -> completeRequest(request, reply, null));
             } catch (Exception failure) {
-                String detail = failure instanceof java.net.SocketTimeoutException ? "Сервер не відповів вчасно."
-                        : failure instanceof java.net.ConnectException ? "Сервер недоступний."
-                        : failure instanceof JSONException ? "Не вдалося прочитати відповідь GPT." : failure.getMessage();
+                String detail = failure instanceof java.net.SocketTimeoutException ? "The server did not respond in time."
+                        : failure instanceof java.net.ConnectException ? "The server is unavailable."
+                        : failure instanceof JSONException ? "Could not read the ChatGPT response." : failure.getMessage();
                 handler.post(() -> completeRequest(request, null, detail));
             }
         });
@@ -376,7 +376,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             if (reply != null && !request.sample()) store.updateTip(request.id(), reply.tip());
             if (request.id() == visibleReport) {
                 if (reply != null) {
-                    ui.setAdviceSource(request.sample() ? "Демо · план ChatGPT" : request.account().isEmpty() ? "Викладач GPT" : "Викладач · план ChatGPT");
+                    ui.setAdviceSource(request.sample() ? "Demo · ChatGPT plan" : request.account().isEmpty() ? "GPT coach" : "Coach · ChatGPT plan");
                     ui.setTip(reply.tip());
                     if (!request.sample()) {
                         nextLesson = reply.lesson();
@@ -386,7 +386,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                     speak(reply.tip());
                 } else {
                     ui.setAdviceSource("ChatGPT");
-                    ui.setTip(error == null || error.isEmpty() ? "Не вдалося отримати пораду ChatGPT." : error);
+                    ui.setTip(error == null || error.isEmpty() ? "Could not get a tip from ChatGPT." : error);
                 }
             }
         }
@@ -403,15 +403,15 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         List<Lesson> options = nextLesson == null ? List.of(Lesson.FREE, Lesson.STEPS, Lesson.CHORDS)
                 : List.of(Lesson.FREE, Lesson.STEPS, Lesson.CHORDS, nextLesson);
         String[] labels = options.stream().map(Lesson::title).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle("Режим заняття").setSingleChoiceItems(labels, options.indexOf(lesson),
+        new AlertDialog.Builder(this).setTitle("Practice mode").setSingleChoiceItems(labels, options.indexOf(lesson),
                 (dialog, which) -> { dialog.dismiss(); select(options.get(which)); })
-                .setNegativeButton("Закрити", null).show();
+                .setNegativeButton("Close", null).show();
     }
 
     private void showNext() {
         boolean available = nextLesson != null && nextLesson != lesson;
         ui.next.setVisibility(available ? View.VISIBLE : View.GONE);
-        if (available) ui.next.setText("Далі · " + nextLesson.title());
+        if (available) ui.next.setText("Next · " + nextLesson.title());
     }
 
     private void openNextLesson() { if (nextLesson != null) select(nextLesson); }
@@ -443,7 +443,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         phrase.reset();
         for (boolean[] channel : keysDown) java.util.Arrays.fill(channel, false);
         ui.roll.clearKeys();
-        ui.live.setText("Зіграні ноти");
+        ui.live.setText("Notes played");
         lastMidi = 0;
     }
 
@@ -458,7 +458,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         resetInput();
         resetFeedback();
         demo = true;
-        ui.demo.setText("Зупинити демо");
+        ui.demo.setText("Stop demo");
         int run = ++demoId;
         Lesson sample = lesson.beats().isEmpty() ? Lesson.STEPS : lesson;
         int tempo = lesson.beats().isEmpty() ? 105 : sample.bpm();
@@ -481,7 +481,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         if (!demo) return;
         demo = false;
         demoId++;
-        ui.demo.setText("Демо");
+        ui.demo.setText("Demo");
     }
 
     private void toggleMetronome() {
@@ -491,7 +491,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             click = new ToneGenerator(AudioManager.STREAM_MUSIC, 44);
             ui.exercise(lesson, true);
             handler.post(beat);
-        } catch (RuntimeException unavailable) { toast("Не вдалося запустити метроном."); }
+        } catch (RuntimeException unavailable) { toast("Could not start the metronome."); }
     }
 
     private void stopMetronome() {
@@ -520,15 +520,15 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         boolean atLimit = paused && chatGpt.atUsageLimit(account.client());
         String status = preferences.getString(ChatGptSignInService.STATUS, "");
         boolean signInPending = preferences.getBoolean(ChatGptSignInService.PENDING, false);
-        String headline = atLimit ? "Досягнуто ліміту ChatGPT" : paused ? "Запити ChatGPT призупинено" : "Використовується план ChatGPT";
+        String headline = atLimit ? "ChatGPT usage limit reached" : paused ? "ChatGPT requests paused" : "Using your ChatGPT plan";
         ui.planStatus.setVisibility(plan || !status.isEmpty() ? View.VISIBLE : View.GONE);
         ui.planStatus.setText(plan && !signInPending ? headline : status);
         ui.planStatus.setTextColor(plan && !paused && !signInPending ? ui.success : ui.muted);
         ui.chatGpt.setVisibility(plan && !paused ? View.GONE : View.VISIBLE);
-        ui.chatGpt.setText(atLimit ? "Переглянути використання ChatGPT"
-                : signInPending ? "Стан входу в ChatGPT"
-                : account == null && !status.isEmpty() ? "Перевірити вхід у ChatGPT"
-                : account == null || !account.signedIn() ? "Continue with ChatGPT" : "Налаштування ChatGPT");
+        ui.chatGpt.setText(atLimit ? "View ChatGPT usage"
+                : signInPending ? "ChatGPT sign-in status"
+                : account == null && !status.isEmpty() ? "Check ChatGPT sign-in"
+                : account == null || !account.signedIn() ? "Continue with ChatGPT" : "ChatGPT settings");
     }
 
     private void openChatGptAction() {
@@ -551,13 +551,13 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         if (!foreground || account == null || !account.hasPlan() || !useChatGpt() || !settings().enabled() ||
                 preferences.getBoolean("chatgpt_plan_welcome", false)) return;
         preferences.edit().putBoolean("chatgpt_plan_welcome", true).apply();
-        new AlertDialog.Builder(this).setTitle("План ChatGPT підключено")
-                .setMessage("Підказки після гри використовуватимуть ліміт твого плану ChatGPT. Перевірити використання можна в налаштуваннях ChatGPT.")
-                .setPositiveButton("Зрозуміло", null).setNeutralButton("Переглянути використання", (dialog, which) -> openUsage()).show();
+        new AlertDialog.Builder(this).setTitle("ChatGPT plan connected")
+                .setMessage("Practice tips will use your ChatGPT plan allowance. You can review usage in ChatGPT settings.")
+                .setPositiveButton("Got it", null).setNeutralButton("View usage", (dialog, which) -> openUsage()).show();
     }
 
     private void startChatGptSignIn(String client) {
-        if (signingIn || ChatGptSignInService.running()) { toast("Вхід уже відкрито в браузері."); return; }
+        if (signingIn || ChatGptSignInService.running()) { toast("Sign-in is already open in your browser."); return; }
         signingIn = true;
         ResultReceiver receiver = new ResultReceiver(handler) {
             @Override protected void onReceiveResult(int code, Bundle data) {
@@ -579,7 +579,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                     updatePlanStatus();
                     if (code == ChatGptSignInService.CONNECTED) { showPlanWelcome(); return; }
                 }
-                String message = value.trim().isEmpty() ? "Не вдалося підключити ChatGPT." : value;
+                String message = value.trim().isEmpty() ? "Could not connect ChatGPT." : value;
                 if (foreground) toast(message);
                 else pendingAuthMessage = message;
             }
@@ -589,7 +589,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                     .putExtra(ChatGptSignInService.RESULT, receiver));
         } catch (RuntimeException unavailable) {
             signingIn = false;
-            toast("Не вдалося почати вхід у ChatGPT. Спробуй ще раз.");
+            toast("Could not start ChatGPT sign-in. Try again.");
         }
     }
 
@@ -598,7 +598,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
             return true;
         } catch (android.content.ActivityNotFoundException unavailable) {
-            toast("Для цього потрібен браузер Android.");
+            toast("An Android browser is required.");
             return false;
         }
     }
@@ -609,26 +609,26 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         ChatGptAccounts.Account active = chatGpt.active();
         LinearLayout content = ui.column();
         content.setPadding(ui.dp(20), ui.dp(12), ui.dp(20), ui.dp(4));
-        content.addView(ui.label("Підказки можуть використовувати ліміт твого плану ChatGPT. З телефона надсилаються показники фрази й короткий фрагмент нот.",
+        content.addView(ui.label("Tips can use your ChatGPT plan allowance. Listen Me Play sends phrase metrics and a short excerpt of notes from your device.",
                 15, ui.muted, "sans-serif"));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("План ChatGPT").setView(scroll)
-                .setNegativeButton("Закрити", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("ChatGPT plan").setView(scroll)
+                .setNegativeButton("Close", null).create();
         String signInStatus = preferences.getString(ChatGptSignInService.STATUS, "");
         if (!signInStatus.isEmpty()) ui.append(content, ui.label(signInStatus, 14, ui.accent, "sans-serif-medium"), 12);
         if (signingIn || ChatGptSignInService.running()) {
-            accountButton(content, "Скасувати вхід", () -> {
+            accountButton(content, "Cancel sign-in", () -> {
                 stopService(new Intent(this, ChatGptSignInService.class));
                 signingIn = false;
                 dialog.dismiss();
             });
         }
         for (ChatGptAccounts.Account account : chatGpt.all()) {
-            String label = account == active ? account.label() + " · Активний" : account.label();
+            String label = account == active ? account.label() + " · Active" : account.label();
             ui.append(content, ui.label(label, 15, ui.ink, "sans-serif-medium"), 16);
             if (account != active || !account.hasPlan()) {
-                String action = account.hasPlan() ? "Використовувати цей обліковий запис" : "Підключити план";
+                String action = account.hasPlan() ? "Use this account" : "Connect plan";
                 accountButton(content, action, () -> {
                     dialog.dismiss();
                     if (account.hasPlan()) activateChatGptAccount(account);
@@ -639,27 +639,27 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         if (active != null && active.hasPlan()) {
             ChatGptApi.Model model = chatGpt.model(active.client());
             if (model != null) ui.append(content, ui.label(model.name(), 14, ui.muted, "sans-serif"), 4);
-            accountButton(content, "Переглянути використання ChatGPT", this::openUsage);
+            accountButton(content, "View ChatGPT usage", this::openUsage);
             if (chatGpt.atUsageLimit(active.client())) {
-                accountButton(content, "Відновити запити", () -> {
+                accountButton(content, "Resume requests", () -> {
                     chatGpt.resume(active.client());
                     dialog.dismiss();
                     updatePlanStatus();
                 });
             }
             if (!chatGpt.paused(active.client())) {
-                accountButton(content, "Перевірити підказку на демо", () -> { dialog.dismiss(); testChatGpt(active); });
+                accountButton(content, "Test a demo tip", () -> { dialog.dismiss(); testChatGpt(active); });
             }
-            accountButton(content, "Увійти знову", () -> { dialog.dismiss(); startChatGptSignIn(active.client()); });
+            accountButton(content, "Sign in again", () -> { dialog.dismiss(); startChatGptSignIn(active.client()); });
         }
         if (active != null && active.signedIn()) {
-            accountButton(content, "Вийти з ChatGPT", () -> { dialog.dismiss(); signOutChatGpt(active); });
+            accountButton(content, "Sign out of ChatGPT", () -> { dialog.dismiss(); signOutChatGpt(active); });
         }
         String pendingClient = chatGpt.pendingClient();
         if (!pendingClient.isEmpty()) {
-            accountButton(content, "Повторити вхід", () -> { dialog.dismiss(); startChatGptSignIn(pendingClient); });
+            accountButton(content, "Retry sign-in", () -> { dialog.dismiss(); startChatGptSignIn(pendingClient); });
         }
-        ui.append(content, ui.action(pendingClient.isEmpty() ? "Continue with ChatGPT" : "Підключити інший обліковий запис",
+        ui.append(content, ui.action(pendingClient.isEmpty() ? "Continue with ChatGPT" : "Connect another account",
                 active == null && pendingClient.isEmpty(), () -> { dialog.dismiss(); startChatGptSignIn(""); }), 8);
         dialog.show();
     }
@@ -675,7 +675,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             invalidateCoachQueue();
             updatePlanStatus();
             showPlanWelcome();
-        } catch (java.io.IOException | JSONException failure) { toast("Не вдалося вибрати обліковий запис ChatGPT."); }
+        } catch (java.io.IOException | JSONException failure) { toast("Could not select this ChatGPT account."); }
     }
 
     private void signOutChatGpt(ChatGptAccounts.Account account) {
@@ -686,9 +686,9 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         network.execute(() -> {
             String status;
             try {
-                status = chatGpt.signOut(account.client()) ? "Вихід із ChatGPT виконано."
-                        : "Вихід виконано на телефоні. Сеанс також можна від’єднати в налаштуваннях ChatGPT.";
-            } catch (java.io.IOException | JSONException failure) { status = "Не вдалося очистити дані входу ChatGPT."; }
+                status = chatGpt.signOut(account.client()) ? "Signed out of ChatGPT."
+                        : "Signed out on this device. You can also disconnect the session in ChatGPT settings.";
+            } catch (java.io.IOException | JSONException failure) { status = "Could not clear the ChatGPT sign-in details."; }
             String message = status;
             handler.post(() -> { if (!destroyed) { updatePlanStatus(); toast(message); } });
         });
@@ -704,11 +704,11 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             waiting = new CoachRequest(id, settingsRevision, settings(), account.client(),
                     CoachClient.report(Lesson.FREE, sample, summary, new JSONArray()), true);
             visibleReport = id;
-            ui.setAdviceSource("Демо · план ChatGPT");
+            ui.setAdviceSource("Demo · ChatGPT plan");
             ui.setTip(WAITING_FOR_ADVICE);
             ui.post(() -> ui.smoothScrollTo(0, ui.getChildAt(0).getHeight()));
             sendWaiting();
-        } catch (JSONException invalid) { toast("Не вдалося підготувати демо."); }
+        } catch (JSONException invalid) { toast("Could not prepare the demo."); }
     }
 
     private void showSettings() {
@@ -716,15 +716,15 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         boolean savedPlan = useChatGpt();
         LinearLayout content = ui.column();
         content.setPadding(ui.dp(24), ui.dp(8), ui.dp(24), ui.dp(16));
-        content.addView(settingHeading("Поради"));
-        Switch gpt = settingSwitch("Підказки ChatGPT після фрази", saved.enabled());
+        content.addView(settingHeading("Tips"));
+        Switch gpt = settingSwitch("ChatGPT tips after each phrase", saved.enabled());
         content.addView(gpt);
-        Switch plan = settingSwitch("Використовувати план ChatGPT", savedPlan);
+        Switch plan = settingSwitch("Use your ChatGPT plan", savedPlan);
         content.addView(plan);
         LinearLayout relayFields = ui.column();
-        relayFields.addView(ui.label("Підказки через власний сервер із ключем OpenAI API.", 14, ui.muted, "sans-serif"));
-        EditText url = settingField(relayFields, "Адреса сервера", saved.url(), InputType.TYPE_TEXT_VARIATION_URI);
-        EditText token = settingField(relayFields, "Код підключення сервера", saved.token(), InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        relayFields.addView(ui.label("Tips through your own server with an OpenAI API key.", 14, ui.muted, "sans-serif"));
+        EditText url = settingField(relayFields, "Server address", saved.url(), InputType.TYPE_TEXT_VARIATION_URI);
+        EditText token = settingField(relayFields, "Server connection code", saved.token(), InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ui.append(content, relayFields, 8);
         Button configure = ui.action("", false, () -> {});
         ui.append(content, configure, 8);
@@ -732,19 +732,19 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         feedback.setVisibility(View.GONE);
         ui.append(content, feedback, 8);
-        ui.append(content, settingHeading("Озвучення"), 24);
-        Switch audio = settingSwitch("Озвучувати підказки українською", saved.voice());
+        ui.append(content, settingHeading("Voice"), 24);
+        Switch audio = settingSwitch("Read tips aloud in English", saved.voice());
         content.addView(audio);
-        if (!voiceReady) ui.append(content, ui.label("Для озвучення потрібен український голос у налаштуваннях синтезу мовлення Android.",
+        if (!voiceReady) ui.append(content, ui.label("Install an English voice in Android text-to-speech settings to hear tips.",
                 14, ui.muted, "sans-serif"), 4);
         ScrollView scroll = new ScrollView(this);
         scroll.addView(content);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Налаштування").setView(scroll)
-                .setPositiveButton("Зберегти", null)
-                .setNegativeButton("Скасувати", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Settings").setView(scroll)
+                .setPositiveButton("Save", null)
+                .setNegativeButton("Cancel", null).create();
         Runnable refreshFields = () -> {
             relayFields.setVisibility(plan.isChecked() ? View.GONE : View.VISIBLE);
-            configure.setText(plan.isChecked() ? "План ChatGPT" : "Перевірити сервер");
+            configure.setText(plan.isChecked() ? "ChatGPT plan" : "Test server");
             feedback.setVisibility(View.GONE);
         };
         plan.setOnCheckedChangeListener((button, checked) -> refreshFields.run());
@@ -755,7 +755,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             if (!validate(test, url)) return;
             configure.setEnabled(false);
             feedback.setTextColor(ui.muted);
-            feedback.setText("Перевіряю з’єднання…");
+            feedback.setText("Checking connection…");
             feedback.setVisibility(View.VISIBLE);
             network.execute(() -> {
                 boolean connected;
@@ -767,7 +767,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                     configure.setEnabled(true);
                     if (plan.isChecked()) return;
                     feedback.setTextColor(available ? ui.success : getColor(R.color.studio_error));
-                    feedback.setText(available ? "Сервер доступний." : "Перевір, чи запущено сервер, адресу та код підключення.");
+                    feedback.setText(available ? "Server is reachable." : "Check that the server is running and that its address and connection code are correct.");
                     feedback.setVisibility(View.VISIBLE);
                 });
             });
@@ -786,7 +786,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
                     ChatGptAccounts.Account account = chatGpt.active();
                     if (account == null || !account.hasPlan()) {
                         feedback.setTextColor(getColor(R.color.studio_error));
-                        feedback.setText("Спочатку підключи план ChatGPT.");
+                        feedback.setText("Connect your ChatGPT plan first.");
                         feedback.setVisibility(View.VISIBLE);
                         return;
                     }
@@ -837,7 +837,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
 
     private boolean validate(CoachClient.Settings settings, EditText url) {
         if (settings.valid()) return true;
-        url.setError("Вкажи HTTPS-адресу або локальну 127.0.0.1 і код сервера від 24 символів.");
+        url.setError("Enter an HTTPS address or 127.0.0.1 and a server code of at least 24 characters.");
         return false;
     }
 
@@ -848,9 +848,9 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             JSONObject entry = entries.optJSONObject(i);
             if (entry != null) phrases.add(entry);
         }
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Історія занять").setPositiveButton("Закрити", null);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle("Practice history").setPositiveButton("Close", null);
         if (phrases.isEmpty()) {
-            dialog.setMessage("Тут з’являться результати після першої фрази на піаніно.").show();
+            dialog.setMessage("Your first piano phrase will appear here.").show();
             return;
         }
 
@@ -863,7 +863,7 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
         int highlight = (ui.accent & 0x00ffffff) | 0x40000000;
         list.setSelector(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(highlight), null,
                 ui.panel(android.graphics.Color.WHITE, 14, 0)));
-        DateFormat format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, UKRAINIAN);
+        DateFormat format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, ENGLISH);
         list.setAdapter(new ArrayAdapter<JSONObject>(this, 0, phrases) {
             @Override public boolean areAllItemsEnabled() { return false; }
 
@@ -885,16 +885,16 @@ public final class MainActivity extends Activity implements MidiLink.Listener {
             JSONObject entry = phrases.get(position);
             String tip = entry.optString("tip");
             if (!tip.isEmpty()) new AlertDialog.Builder(this).setTitle(entry.optString("exercise"))
-                    .setMessage(historyMetrics(entry) + "\n\n" + tip).setPositiveButton("Закрити", null).show();
+                    .setMessage(historyMetrics(entry) + "\n\n" + tip).setPositiveButton("Close", null).show();
         });
         dialog.setView(list).show();
     }
 
     private static String historyMetrics(JSONObject entry) {
-        StringBuilder metrics = new StringBuilder("Нот зіграно: ").append(entry.optInt("notes"));
-        if (entry.has("accuracy")) metrics.append(" · точність ").append(entry.optInt("accuracy")).append('%');
-        if (entry.has("timing")) metrics.append(" · ритм ").append(entry.optInt("timing")).append('%');
-        if (entry.has("evenness")) metrics.append(" · рівність ритму ").append(entry.optInt("evenness")).append('%');
+        StringBuilder metrics = new StringBuilder("Notes played: ").append(entry.optInt("notes"));
+        if (entry.has("accuracy")) metrics.append(" · note accuracy ").append(entry.optInt("accuracy")).append('%');
+        if (entry.has("timing")) metrics.append(" · timing accuracy ").append(entry.optInt("timing")).append('%');
+        if (entry.has("evenness")) metrics.append(" · rhythm evenness ").append(entry.optInt("evenness")).append('%');
         return metrics.toString();
     }
 

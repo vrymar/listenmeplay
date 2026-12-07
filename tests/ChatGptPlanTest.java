@@ -64,10 +64,10 @@ public final class ChatGptPlanTest {
             var navigation = openBrowser(flow.redirect + "?state=" + flow.state + "&code=fixture&client_id=oaiapp_fixture");
             equal(new ChatGptOAuth.Callback("fixture", "oaiapp_fixture"), result.get(5, TimeUnit.SECONDS));
             check(!navigation.isDone());
-            flow.complete(true, "План ChatGPT підключено.");
+            flow.complete(true, "ChatGPT plan connected.");
             HttpResponse<String> verified = navigation.get(5, TimeUnit.SECONDS);
             equal(200, verified.statusCode());
-            check(verified.body().contains("План ChatGPT підключено."));
+            check(verified.body().contains("ChatGPT plan connected."));
             check(verified.body().contains("listenmeplay://chatgpt/return"));
         } finally { executor.shutdownNow(); }
     }
@@ -78,11 +78,11 @@ public final class ChatGptPlanTest {
             var validated = executor.submit(() -> flow.await(5_000));
             var navigation = openBrowser(flow.redirect + "?state=" + flow.state + "&code=fixture&client_id=oaiapp_fixture");
             validated.get(5, TimeUnit.SECONDS);
-            flow.complete(false, "Обмін коду <не завершено>.");
+            flow.complete(false, "Code exchange <incomplete>.");
             HttpResponse<String> response = navigation.get(5, TimeUnit.SECONDS);
             equal(502, response.statusCode());
-            check(response.body().contains("Обмін коду &lt;не завершено&gt;."));
-            check(!response.body().contains("План ChatGPT підключено"));
+            check(response.body().contains("Code exchange &lt;incomplete&gt;."));
+            check(!response.body().contains("ChatGPT plan connected"));
         } finally { executor.shutdownNow(); }
     }
 
@@ -113,7 +113,7 @@ public final class ChatGptPlanTest {
                 throw new AssertionError("Expected the first authorization code to be rejected");
             } catch (ChatGptApi.Failure failure) {
                 check(failure.invalidGrant());
-                check(failure.grantDetail.contains("уже використано"));
+                check(failure.grantDetail.contains("already used"));
             }
             try (ChatGptOAuth retry = new ChatGptOAuth(initial.clientId())) {
                 URI authorization = retry.authorization("urn:uuid:host-fixture", "", "", false);
@@ -131,7 +131,7 @@ public final class ChatGptPlanTest {
                 ChatGptOAuth.Callback fresh = receivedFresh.get(5, TimeUnit.SECONDS);
                 equal("oaiapp_saved", fresh.clientId());
                 equal("fixture-identity", ChatGptApi.exchange(retry, fresh, endpoint).id());
-                retry.complete(true, "Вхід виконано.");
+                retry.complete(true, "Signed in.");
                 equal(200, freshBrowser.get(5, TimeUnit.SECONDS).statusCode());
                 synchronized (requests) {
                     equal(List.of(first.tokenGrant(initial), retry.tokenGrant(fresh)), requests);
@@ -234,12 +234,12 @@ public final class ChatGptPlanTest {
     }
 
     private static void acceptsOnlyCompletedCoaching() throws Exception {
-        JSONObject lesson = new JSONObject().put("tip", "Зіграй рівні долі.").put("exercise", CoachClient.lessonJson(Lesson.STEPS));
+        JSONObject lesson = new JSONObject().put("tip", "Play evenly spaced beats.").put("exercise", CoachClient.lessonJson(Lesson.STEPS));
         JSONObject message = new JSONObject().put("type", "output_text").put("text", lesson.toString());
         JSONObject full = new JSONObject().put("type", "response.completed").put("response", new JSONObject()
                 .put("output", new JSONArray().put(new JSONObject().put("content", new JSONArray().put(message)))));
         String delta = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\n";
-        equal("Зіграй рівні долі.", ChatGptApi.readCoachingStream(reader(delta + "data: " + full + "\n\n"), "fixture").tip());
+        equal("Play evenly spaced beats.", ChatGptApi.readCoachingStream(reader(delta + "data: " + full + "\n\n"), "fixture").tip());
         fails(() -> ChatGptApi.readCoachingStream(reader(delta), "fixture"));
         try {
             ChatGptApi.readCoachingStream(reader(delta + "data: {\"type\":\"response.failed\",\"response\":{\"error\":"
@@ -278,7 +278,7 @@ public final class ChatGptPlanTest {
     }
 
     private static void acceptsAdviceWithLargeStreamMetadata() throws Exception {
-        String longTip = "Зіграй рівні долі. ".repeat(45).trim();
+        String longTip = "Play evenly spaced beats. ".repeat(45).trim();
         JSONObject lesson = new JSONObject().put("tip", longTip).put("exercise", CoachClient.lessonJson(Lesson.STEPS));
         JSONObject text = new JSONObject().put("type", "response.output_text.done").put("text", lesson.toString());
         JSONObject terminal = new JSONObject().put("type", "response.completed").put("response",

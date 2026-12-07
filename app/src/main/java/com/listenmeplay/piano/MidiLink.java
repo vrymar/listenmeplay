@@ -52,7 +52,7 @@ final class MidiLink implements Closeable {
             if (device != null && device.getInfo().getId() == info.getId()) {
                 closeConnection();
                 listener.disconnected();
-                listener.status("З’єднання з піаніно втрачено.", false);
+                listener.status("Piano disconnected.", false);
             }
         }
     };
@@ -82,7 +82,7 @@ final class MidiLink implements Closeable {
         int attempt = ++generation;
         scanner = adapter.getBluetoothLeScanner();
         if (scanner == null) {
-            listener.status("Сканер Bluetooth недоступний. Увімкни Bluetooth і повтори пошук.", false);
+            listener.status("Bluetooth scanning is unavailable. Turn on Bluetooth and try again.", false);
             return;
         }
         LinkedHashMap<String, Found> found = new LinkedHashMap<>();
@@ -103,10 +103,10 @@ final class MidiLink implements Closeable {
             @Override public void onScanFailed(int errorCode) {
                 if (attempt != generation || scan != this) return;
                 stopScan();
-                listener.status("Пошук Bluetooth не вдався (" + errorCode + "). Спробуй ще раз.", false);
+                listener.status("Bluetooth scan failed (" + errorCode + "). Try again.", false);
             }
         };
-        listener.status("Шукаю Bluetooth MIDI поруч…", true);
+        listener.status("Scanning for nearby Bluetooth MIDI devices…", true);
         ScanSettings settings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
         try {
             scanner.startScan(List.of(new ScanFilter.Builder().setServiceUuid(MIDI_SERVICE).build(),
@@ -114,16 +114,16 @@ final class MidiLink implements Closeable {
             handler.postDelayed(() -> { if (attempt == generation && scan != null) finishScan(found); }, 6_000);
         } catch (SecurityException | IllegalStateException denied) {
             stopScan();
-            listener.status("Дозволь доступ до Bluetooth і повтори пошук.", false);
+            listener.status("Allow Bluetooth access and scan again.", false);
         }
     }
 
     private void finishScan(LinkedHashMap<String, Found> found) {
         stopScan();
         if (found.isEmpty()) {
-            listener.status("Піаніно не знайдено. Перевір Bluetooth MIDI на ES120 і закрий PianoRemote.", false);
+            listener.status("Piano not found. Check Bluetooth MIDI on your ES120 and close PianoRemote.", false);
         } else {
-            listener.status("Вибери піаніно зі списку.", false);
+            listener.status("Choose your piano from the list.", false);
             listener.devices(List.copyOf(found.values()));
         }
     }
@@ -137,7 +137,7 @@ final class MidiLink implements Closeable {
         stopScan();
         closeConnection();
         int attempt = generation;
-        listener.status("Підключаю " + found.name() + "…", true);
+        listener.status("Connecting to " + found.name() + "…", true);
         try {
             midi.openBluetoothDevice(found.bluetooth(), opened -> {
                 if (attempt != generation) {
@@ -147,14 +147,14 @@ final class MidiLink implements Closeable {
                 if (opened == null || opened.getInfo().getOutputPortCount() == 0) {
                     release(opened);
                     generation++;
-                    listener.status("Піаніно не відкрило MIDI. Перевір, чи його не використовує інший застосунок.", false);
+                    listener.status("Could not open the piano's MIDI connection. Check whether another app is using it.", false);
                     return;
                 }
                 MidiOutputPort port = opened.openOutputPort(0);
                 if (port == null) {
                     release(opened);
                     generation++;
-                    listener.status("MIDI-вихід недоступний. Спробуй підключитися знову.", false);
+                    listener.status("MIDI output is unavailable. Try reconnecting.", false);
                     return;
                 }
                 MidiParser parser = new MidiParser();
@@ -176,12 +176,12 @@ final class MidiLink implements Closeable {
             handler.postDelayed(() -> {
                 if (attempt == generation && device == null) {
                     generation++;
-                    listener.status("Підключення перервано. Увімкни піаніно й повтори пошук.", false);
+                    listener.status("Connection interrupted. Turn on the piano and scan again.", false);
                 }
             }, 12_000);
         } catch (SecurityException | IllegalStateException denied) {
             generation++;
-            listener.status("Доступ до MIDI недоступний. Перевір дозволи Bluetooth.", false);
+            listener.status("MIDI access is unavailable. Check Bluetooth permissions.", false);
         }
     }
 

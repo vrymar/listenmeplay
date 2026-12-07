@@ -1,33 +1,33 @@
 # Listen Me Play
 
-Android-застосунок для занять на Kawai ES120 через Bluetooth MIDI. Він автоматично збирає ноти, тривалість натискань, силу натискання й дані педалі. Після короткої паузи показує розбір фрази. Якщо підключено ChatGPT, застосунок отримує підказку й наступну вправу українською.
+Listen Me Play is an Android piano practice app for the Kawai ES120. It captures notes, hold times, MIDI velocity, and pedal use over Bluetooth MIDI. After a short pause it shows the phrase's metrics. With ChatGPT connected, it can suggest a tip and a follow-up exercise in English.
 
-## Перше заняття
+## First practice session
 
-1. Встанови `build/ListenMePlay.apk` на телефон з Android 12 або новішим. Під час встановлення Android може попросити дозвіл для програми, з якої ти відкриваєш APK.
-2. Увімкни піаніно й Bluetooth MIDI на ES120. На телефоні відкрий Listen Me Play, натисни **Підключити MIDI**, надай дозвіл на пристрої поблизу й вибери **ES120** у списку застосунку. Якщо ES120 не з’являється, закрий PianoRemote та інші застосунки, що вже підключені до піаніно. [Kawai ES120](https://www.kawai-global.com/product/es120/)
-3. Почни грати. Під час гри видно ноти й динаміку, а після приблизно двох секунд тиші з’являться показники фрази. У вільній грі **Рівність ритму** показує, наскільки схожі інтервали між початками нот і акордів. Для порівняння ритму з еталоном вибери вправу в меню **Вільна гра**. У вправі перше число перед нотами позначає долю, а знак `+` об’єднує ноти одного акорду.
-4. **Демо** проганяє тестову фразу, коли піаніно від’єднане. Записи реальних занять доступні в **Історії**. Застосунок слухає MIDI, поки він відкритий на екрані.
+1. Build and install `build/ListenMePlay.apk` on a phone running Android 12 or later. Android may ask you to allow installation from the app used to open the APK.
+2. Enable Bluetooth MIDI on your ES120. In Listen Me Play, tap **Connect MIDI**, grant access to nearby devices, and select **ES120**. If the piano does not appear, close PianoRemote or any other app currently connected to it. [Kawai ES120](https://www.kawai-global.com/product/es120/)
+3. Start playing. Phrase metrics appear after about two seconds of silence. In **Free play**, **Rhythm evenness** measures the consistency of the intervals between notes and chords. For timing accuracy against a target, select an exercise from the practice mode menu. Numbers indicate beat positions, and a `+` joins notes played as a chord.
+4. Use **Demo** to play a test phrase while the piano is disconnected. Recorded sessions appear in **Practice history**. MIDI capture runs while the app is open on screen.
 
-## Підказки з планом ChatGPT Plus
+## Coaching with your ChatGPT plan
 
-1. Встанови `build/ListenMePlay.apk` версії 1.2.0. У Listen Me Play відкрий **Налаштування → План ChatGPT** або натисни **Continue with ChatGPT** у блоці підключення піаніно.
-2. Натисни **Continue with ChatGPT**. У браузері Android увійди в обліковий запис із Plus і підтвердь дозвіл на використання плану. Якщо OpenAI відхилить код із помилкою `invalid_grant`, застосунок запросить свіжий код у тому самому браузері. Вибери той самий обліковий запис, якщо браузер запитає. Дочекайся повідомлення **План ChatGPT підключено**, а тоді натисни **Відкрити Listen Me Play**. Якщо вхід перервався, результат останньої спроби буде в **Налаштування → План ChatGPT**. Кнопка **Повторити вхід** продовжує вже створену реєстрацію.
-3. Для першої перевірки відкрий **План ChatGPT → Перевірити підказку на демо**. Застосунок надішле тестову фразу й покаже підказку. Після цього почни заняття на піаніно. Коли підказки ChatGPT увімкнені, блок **Поради** показує відповіді ChatGPT. Довгу відповідь можна відкрити кнопкою **Читати повністю**.
+1. Open **Settings → ChatGPT plan**, or tap **Continue with ChatGPT** in the piano connection section.
+2. Sign in to an eligible ChatGPT account in your Android browser and grant permission to use your plan. After sign-in succeeds, tap **Open Listen Me Play**. If sign-in was interrupted, check its status under **Settings → ChatGPT plan**. **Retry sign-in** reuses the existing registration.
+3. To check the connection, select **ChatGPT plan → Test a demo tip**. During practice, tips appear after ChatGPT finishes processing a phrase. Tap **Read more** to expand a longer tip.
 
-У цьому режимі телефон підключається до OpenAI через інтернет. Достатньо телефона й піаніно, з окремим ключем API або сервером на комп’ютері працювати не потрібно. Підказки використовують доступний ліміт плану чи застосунку й відкриваються в Listen Me Play. Перевірити ліміти можна кнопкою **Переглянути використання ChatGPT**. [План ChatGPT у застосунках](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
+This mode connects directly to OpenAI from the phone and requires no separate API key or relay. Requests count against the available allowance. Select **View ChatGPT usage** to check your limits. [Using your ChatGPT plan in other apps](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites)
 
-## Підказки через власний сервер з API-ключем
+## Coaching through your own server
 
-Для цього режиму потрібні власний ключ OpenAI API та активна оплата API. Ключ використовується процесом сервера на комп’ютері. На телефоні потрібен окремий код підключення. [OpenAI API](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
+This mode uses a billable OpenAI API key on your server and a separate connection code on your phone. [OpenAI API key safety](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety)
 
-1. На Windows увімкни USB-налагодження на телефоні, підключи його кабелем до комп’ютера й підтвердь запит Android на доступ. У корені проєкту запусти PowerShell-команду `./start-coach.ps1 -Usb`. Потрібні JDK 17+ та Android SDK Platform-Tools.
-2. Введи в терміналі ключ OpenAI API на запит. Сервер покаже адресу `http://127.0.0.1:8787` і код підключення. Залиш термінал із сервером відкритим. Код зберігається локально у файлі `.relay-token` для повторних запусків.
-3. На телефоні відкрий **Налаштування**, зніми позначку **Використовувати план ChatGPT**, вкажи адресу й код, перевір з’єднання, увімкни **Підказки GPT після кожної фрази** та збережи налаштування. Для озвучення окремо ввімкни голос і встанови український голос у налаштуваннях синтезу мовлення Android, якщо телефон його ще не має.
-4. Локальна оцінка з’являється відразу після паузи. Підказка GPT та наступна вправа з’являться, коли сервер отримає відповідь OpenAI. Для підказки передаються показники фрази, до 24 зіграних нот і коротка статистика останніх трьох спроб.
+1. On Windows, enable USB debugging on your phone and connect it to your computer. Approve the Android debugging prompt. With JDK 17 or later and Android SDK Platform-Tools installed, run `./start-coach.ps1 -Usb` from the project directory.
+2. Enter your OpenAI API key when prompted. The server displays the local address `http://127.0.0.1:8787` and the connection code. Leave the terminal open. The code is saved locally in `.relay-token` for future sessions.
+3. In Listen Me Play, open **Settings**, turn off **Use your ChatGPT plan**, enter the address and code, and tap **Test server**. Enable **ChatGPT tips after each phrase** and save. If you enable **Read tips aloud in English**, make sure Android has an English text-to-speech voice installed.
+4. Phrase metrics appear after a pause. The tip and follow-up exercise appear when OpenAI responds. Requests include phrase metrics, up to 24 played notes, and a short summary of the last three attempts.
 
-Для роботи без USB-кабелю можна використати Android Wireless Debugging з `adb reverse` або розмістити сервер за власною HTTPS-адресою. Сервер запускається командою `java relay/CoachRelay.java` з `OPENAI_API_KEY` та `LISTENMEPLAY_TOKEN` у середовищі й слухає локальну адресу. HTTPS-проксі на тому ж хості має передавати `/health`, `/coach` та заголовок `Authorization` на порт сервера. `LISTENMEPLAY_PORT` задає порт, а `LISTENMEPLAY_MODEL` змінює модель із типової `gpt-4.1-mini`.
+For wireless use, set up Android Wireless Debugging with `adb reverse` or host your relay behind HTTPS. Run `java relay/CoachRelay.java` with `OPENAI_API_KEY` and `LISTENMEPLAY_TOKEN` set in the environment. The HTTPS proxy must forward `/health`, `/coach`, and the `Authorization` header to the local relay. Set `LISTENMEPLAY_PORT` to change the port or `LISTENMEPLAY_MODEL` to override the default `gpt-4.1-mini`.
 
-## Збірка
+## Build
 
-У Windows виконай `./build-android.ps1`, щоб отримати підписаний тестовий APK. Скрипт використовує Android SDK Platform 37.0, Build Tools 36.0.0 і JDK 17+. За потреби можна явно вказати `-Sdk` і `-Jdk`. Вихідні файли також можна відкрити як Gradle-проєкт в Android Studio.
+On Windows, run `./build-android.ps1` to produce a signed debug APK at `build/ListenMePlay.apk`. The script uses Android SDK Platform 37.0, Build Tools 36.0.0, and JDK 17 or later. Pass `-Sdk` and `-Jdk` to override the default paths. You can also open the Gradle project in Android Studio.
