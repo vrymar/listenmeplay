@@ -1,0 +1,19 @@
+<resources>
+    <color name="studio_background">#151411</color>
+    <color name="studio_surface">#1F1E1A</color>
+    <color name="studio_raised">#2B2923</color>
+    <color name="studio_recessed">#191814</color>
+    <color name="studio_ink">#F8F1E5</color>
+    <color name="studio_muted">#C2B9A9</color>
+    <color name="studio_outline">#454137</color>
+    <color name="studio_control_outline">#8E806B</color>
+    <color name="studio_accent">#FFCA8B</color>
+    <color name="studio_on_accent">#32200D</color>
+    <color name="studio_success">#A1DBBB</color>
+    <color name="studio_error">#FFB4A7</color>
+    <color name="studio_plot_lane">#24221C</color>
+    <color name="studio_plot_grid">#403A30</color>
+    <color name="studio_note_soft">#AD835D</color>
+    <color name="studio_white_key">#E6DDCE</color>
+    <color name="studio_black_key">#201C17</color>
+</resources>

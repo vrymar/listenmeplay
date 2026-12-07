@@ -1,0 +1,17 @@
+<resources>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:statusBarColor">@color/studio_background</item>
+        <item name="android:navigationBarColor">@color/studio_background</item>
+        <item name="android:windowBackground">@color/studio_background</item>
+        <item name="android:colorBackground">@color/studio_background</item>
+        <item name="android:colorBackgroundFloating">@color/studio_surface</item>
+        <item name="android:textColorPrimary">@color/studio_ink</item>
+        <item name="android:textColorSecondary">@color/studio_muted</item>
+        <item name="android:colorControlNormal">@color/studio_muted</item>
+        <item name="android:colorAccent">@color/studio_accent</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
